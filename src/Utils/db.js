@@ -78,6 +78,16 @@ async function init() {
         synced_at INTEGER NOT NULL,
         UNIQUE (fixture_id, team_id, ea_player_id)
     )`);
+    await run(`CREATE TABLE IF NOT EXISTS league_player_links (
+        guild_id TEXT NOT NULL,
+        discord_id TEXT NOT NULL,
+        team_id INTEGER NOT NULL REFERENCES league_teams(id),
+        ea_player_id TEXT NOT NULL,
+        player_name TEXT NOT NULL,
+        linked_at INTEGER NOT NULL,
+        PRIMARY KEY (guild_id, discord_id, team_id),
+        UNIQUE (guild_id, team_id, ea_player_id)
+    )`);
     await run(`CREATE TABLE IF NOT EXISTS league_awards (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         season_id INTEGER NOT NULL REFERENCES league_seasons(id),

@@ -3,6 +3,7 @@ require("dotenv").config();
 const { Client, Collection, GatewayIntentBits, Events } = require("discord.js");
 const db = require("./Utils/db");
 const leagueCommands = require("./Commands/league").commands;
+const playerCommand = require("./Commands/player");
 const leagueService = require("./Services/leagueService");
 
 const token = process.env.TOKEN || process.env.DISCORD_TOKEN;
@@ -13,7 +14,7 @@ if (!token) {
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.commands = new Collection();
-for (const command of leagueCommands) client.commands.set(command.data.name, command);
+for (const command of [...leagueCommands, playerCommand]) client.commands.set(command.data.name, command);
 
 client.on(Events.InteractionCreate, async interaction => {
     if (interaction.isAutocomplete()) {

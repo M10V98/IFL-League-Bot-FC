@@ -53,27 +53,30 @@ const weekOption = () => option => option.setName("week").setDescription("Week s
 
 const commands = [
     {
-        data: new SlashCommandBuilder().setName("clubs").setDescription("Club search, linking and EA player data")
-            .addSubcommand(sub => sub.setName("search").setDescription("Search EA for a club by name").addStringOption(o => o.setName("name").setDescription("Club name or part of a name").setRequired(true).setMaxLength(32)).addStringOption(platformOption()))
-            .addSubcommand(sub => sub.setName("link").setDescription("Add or update an official league team").addStringOption(o => o.setName("name").setDescription("League display name").setRequired(true).setMaxLength(80)).addStringOption(o => o.setName("club_id").setDescription("Numeric EA Club ID").setRequired(true).setMaxLength(20)).addStringOption(platformOption()))
-            .addSubcommand(sub => sub.setName("list").setDescription("Show active league teams"))
-            .addSubcommand(sub => sub.setName("overview").setDescription("Show an EA club overview").addStringOption(clubIdOption()))
-            .addSubcommand(sub => sub.setName("squad").setDescription("Show current EA squad stats").addStringOption(clubIdOption()))
-            .addSubcommand(sub => sub.setName("career").setDescription("Show EA player career stats").addStringOption(clubIdOption())),
-        category: "teams"
-    },
-    {
-        data: new SlashCommandBuilder().setName("setup").setDescription("Season and channel setup for league managers")
+        data: new SlashCommandBuilder().setName("staff").setDescription("Team, season, channel and contract management")
+            .addSubcommandGroup(group => group.setName("teams").setDescription("Find, link and inspect EA clubs")
+                .addSubcommand(sub => sub.setName("search").setDescription("Search EA for a club by name").addStringOption(o => o.setName("name").setDescription("Club name or part of a name").setRequired(true).setMaxLength(32)).addStringOption(platformOption()))
+                .addSubcommand(sub => sub.setName("link").setDescription("Add or update an official league team").addStringOption(o => o.setName("name").setDescription("League display name").setRequired(true).setMaxLength(80)).addStringOption(o => o.setName("club_id").setDescription("Numeric EA Club ID").setRequired(true).setMaxLength(20)).addStringOption(platformOption()))
+                .addSubcommand(sub => sub.setName("list").setDescription("Show active league teams"))
+                .addSubcommand(sub => sub.setName("overview").setDescription("Show an EA club overview").addStringOption(clubIdOption()))
+                .addSubcommand(sub => sub.setName("squad").setDescription("Show current EA squad stats").addStringOption(clubIdOption()))
+                .addSubcommand(sub => sub.setName("career").setDescription("Show EA player career stats").addStringOption(clubIdOption()))
+                .addSubcommand(sub => sub.setName("stats").setDescription("Compare club career data with league results").addIntegerOption(o => o.setName("team").setDescription("Linked team").setRequired(true).setAutocomplete(true)).addStringOption(o => o.setName("scope").setDescription("Stats to show").setRequired(true).addChoices({ name: "EA club overall", value: "club" }, { name: "League all-time", value: "league" }, { name: "Both", value: "both" }))))
             .addSubcommandGroup(group => group.setName("season").setDescription("Create or list seasons")
                 .addSubcommand(sub => sub.setName("create").setDescription("Create and activate a season").addStringOption(o => o.setName("name").setDescription("Season label").setRequired(true).setMaxLength(80)))
                 .addSubcommand(sub => sub.setName("list").setDescription("List current and previous seasons")))
             .addSubcommandGroup(group => group.setName("channels").setDescription("Choose public league channels")
                 .addSubcommand(sub => sub.setName("table").setDescription("Choose the live table channel").addChannelOption(o => o.setName("channel").setDescription("Public league table channel").setRequired(true).addChannelTypes(ChannelType.GuildText)))
-                .addSubcommand(sub => sub.setName("awards").setDescription("Choose the weekly awards channel").addChannelOption(o => o.setName("channel").setDescription("Public announcement channel").setRequired(true).addChannelTypes(ChannelType.GuildText)))),
-        category: "setup"
+                .addSubcommand(sub => sub.setName("awards").setDescription("Choose the weekly awards channel").addChannelOption(o => o.setName("channel").setDescription("Public announcement channel").setRequired(true).addChannelTypes(ChannelType.GuildText))))
+            .addSubcommandGroup(group => group.setName("transfers").setDescription("Manage signings, releases and contracts")
+                .addSubcommand(sub => sub.setName("sign").setDescription("Register a player signing").addIntegerOption(o => o.setName("team").setDescription("Signing club").setRequired(true).setAutocomplete(true)).addStringOption(o => o.setName("player").setDescription("EA player ID or gamertag").setRequired(true).setMaxLength(80)).addStringOption(o => o.setName("ends").setDescription("Optional contract end date YYYY-MM-DD").setMaxLength(20)))
+                .addSubcommand(sub => sub.setName("move").setDescription("Transfer an active player contract").addIntegerOption(o => o.setName("team").setDescription("Destination club").setRequired(true).setAutocomplete(true)).addStringOption(o => o.setName("player").setDescription("EA player ID or gamertag").setRequired(true).setMaxLength(80)).addStringOption(o => o.setName("ends").setDescription("Optional new end date YYYY-MM-DD").setMaxLength(20)))
+                .addSubcommand(sub => sub.setName("release").setDescription("Release a player from contract").addStringOption(o => o.setName("player").setDescription("EA player ID or gamertag").setRequired(true).setMaxLength(80)).addStringOption(o => o.setName("reason").setDescription("Optional note").setMaxLength(300)))
+                .addSubcommand(sub => sub.setName("contracts").setDescription("List active contracts").addIntegerOption(o => o.setName("team").setDescription("Optional team filter").setAutocomplete(true)))),
+        category: "manager"
     },
     {
-        data: new SlashCommandBuilder().setName("league").setDescription("League table and weekly player awards")
+        data: new SlashCommandBuilder().setName("competition").setDescription("League table and weekly player awards")
             .addSubcommandGroup(group => group.setName("table").setDescription("View or refresh the live league table")
                 .addSubcommand(sub => sub.setName("show").setDescription("View the active season table privately"))
                 .addSubcommand(sub => sub.setName("refresh").setDescription("Sync results and update the public table")))
@@ -86,21 +89,12 @@ const commands = [
         category: "league"
     },
     {
-        data: new SlashCommandBuilder().setName("matchday").setDescription("Schedule, check and manage matchdays")
-            .addSubcommandGroup(group => group.setName("fixtures").setDescription("Manage scheduled fixtures")
-                .addSubcommand(sub => sub.setName("add").setDescription("Schedule a fixture between linked teams").addIntegerOption(o => o.setName("home").setDescription("Home team").setRequired(true).setAutocomplete(true)).addIntegerOption(o => o.setName("away").setDescription("Away team").setRequired(true).setAutocomplete(true)).addStringOption(o => o.setName("kickoff").setDescription("Date and time, e.g. 2026-12-12 20:00 UTC").setRequired(true)).addIntegerOption(o => o.setName("round").setDescription("Round number").setMinValue(1)))
-                .addSubcommand(sub => sub.setName("list").setDescription("Show scheduled and completed fixtures").addStringOption(o => o.setName("status").setDescription("Filter fixtures").addChoices({ name: "All", value: "all" }, { name: "Scheduled", value: "scheduled" }, { name: "Played", value: "played" })))
-                .addSubcommand(sub => sub.setName("sync").setDescription("Check EA results for scheduled pairings"))
-                .addSubcommand(sub => sub.setName("cancel").setDescription("Remove an unplayed fixture").addIntegerOption(o => o.setName("fixture_id").setDescription("Fixture number from list").setRequired(true).setMinValue(1)))),
+        data: new SlashCommandBuilder().setName("fixtures").setDescription("Schedule, check and manage match fixtures")
+            .addSubcommand(sub => sub.setName("add").setDescription("Schedule a fixture between linked teams").addIntegerOption(o => o.setName("home").setDescription("Home team").setRequired(true).setAutocomplete(true)).addIntegerOption(o => o.setName("away").setDescription("Away team").setRequired(true).setAutocomplete(true)).addStringOption(o => o.setName("kickoff").setDescription("Date and time, e.g. 2026-12-12 20:00 UTC").setRequired(true)).addIntegerOption(o => o.setName("round").setDescription("Round number").setMinValue(1)))
+            .addSubcommand(sub => sub.setName("list").setDescription("Show scheduled and completed fixtures").addStringOption(o => o.setName("status").setDescription("Filter fixtures").addChoices({ name: "All", value: "all" }, { name: "Scheduled", value: "scheduled" }, { name: "Played", value: "played" })))
+            .addSubcommand(sub => sub.setName("sync").setDescription("Check EA results for scheduled pairings"))
+            .addSubcommand(sub => sub.setName("cancel").setDescription("Remove an unplayed fixture").addIntegerOption(o => o.setName("fixture_id").setDescription("Fixture number from list").setRequired(true).setMinValue(1))),
         category: "fixtures"
-    },
-    {
-        data: new SlashCommandBuilder().setName("transfers").setDescription("Signings, releases and player contracts")
-            .addSubcommand(sub => sub.setName("sign").setDescription("Register a player signing").addIntegerOption(o => o.setName("team").setDescription("Signing club").setRequired(true).setAutocomplete(true)).addStringOption(o => o.setName("player").setDescription("EA player ID or gamertag").setRequired(true).setMaxLength(80)).addStringOption(o => o.setName("ends").setDescription("Optional contract end date YYYY-MM-DD").setMaxLength(20)))
-            .addSubcommand(sub => sub.setName("move").setDescription("Transfer an active player contract").addIntegerOption(o => o.setName("team").setDescription("Destination club").setRequired(true).setAutocomplete(true)).addStringOption(o => o.setName("player").setDescription("EA player ID or gamertag").setRequired(true).setMaxLength(80)).addStringOption(o => o.setName("ends").setDescription("Optional new end date YYYY-MM-DD").setMaxLength(20)))
-            .addSubcommand(sub => sub.setName("release").setDescription("Release a player from contract").addStringOption(o => o.setName("player").setDescription("EA player ID or gamertag").setRequired(true).setMaxLength(80)).addStringOption(o => o.setName("reason").setDescription("Optional note").setMaxLength(300)))
-            .addSubcommand(sub => sub.setName("contracts").setDescription("List active contracts").addIntegerOption(o => o.setName("team").setDescription("Optional team filter").setAutocomplete(true))),
-        category: "transfers"
     },
     {
         data: new SlashCommandBuilder().setName("moderation").setDescription("Moderation actions and case history")
@@ -165,12 +159,13 @@ async function execute(interaction) {
     loadStorageServices();
     const root = interaction.commandName;
     const nestedGroup = interaction.options.getSubcommandGroup();
-    let group = nestedGroup || ({ clubs: "teams", transfers: "transfers", moderation: "mod" }[root]);
+    let group = nestedGroup || ({ clubs: "teams", transfers: "transfers", moderation: "mod", fixtures: "fixtures" }[root]);
     let action = interaction.options.getSubcommand();
-    if (root === "setup" && nestedGroup === "channels") {
+    if (root === "staff" && nestedGroup === "channels") {
         group = "table";
         action = action === "table" ? "channel" : "announcements";
     }
+    if (root === "staff" && nestedGroup === "transfers") group = "transfers";
     const platform = interaction.options.getString("platform") || ea.PLATFORM.CURRENT_GEN;
     try {
         if (group === "teams") {
@@ -188,6 +183,23 @@ async function execute(interaction) {
                 if (!Object.keys(club).length) return interaction.editReply("EA returned no club for that ID. Check the ID and platform.");
                 const team = await db.run("INSERT INTO league_teams (guild_id, team_name, ea_club_id, platform, crest_url, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (guild_id, ea_club_id) DO UPDATE SET team_name=excluded.team_name, platform=excluded.platform, crest_url=excluded.crest_url, active=1", [interaction.guildId, name, id, interaction.options.getString("platform") || platform, club.crestUrl || club.crest_url || null, Date.now()]);
                 return interaction.editReply(`Linked **${name}** to EA club **${clubName(club)}** (${id}).`);
+            }
+            if (action === "stats") {
+                const teamId = interaction.options.getInteger("team");
+                const team = (await service.linkedTeams(interaction.guildId)).find(row => row.id === teamId);
+                if (!team) return interaction.editReply("Choose a linked league team.");
+                const scope = interaction.options.getString("scope");
+                const blocks = [];
+                if (scope === "club" || scope === "both") {
+                    const response = await ea.getOverallStats(team.ea_club_id, { platform: team.platform });
+                    const row = arr(response)[0] || response || {};
+                    blocks.push(`**EA club overall**\n${number(row.wins)}W ${number(row.ties ?? row.draws)}D ${number(row.losses)}L · ${number(row.goals)} goals for · ${number(row.goalsAgainst)} against · ${number(row.cleanSheets)} clean sheets`);
+                }
+                if (scope === "league" || scope === "both") {
+                    const row = await service.teamLeagueStats(interaction.guildId, team.id);
+                    blocks.push(`**League all-time**\n${row.games} played · ${row.wins}W ${row.draws}D ${row.losses}L · ${row.goalsFor} for / ${row.goalsAgainst} against · **${row.points} points**`);
+                }
+                return interaction.editReply({ embeds: [embed(`${team.team_name} · Club and league record`, blocks.join("\n\n"), COLORS.green)] });
             }
             const id = normalized(interaction.options.getString("club_id"));
             if (action !== "list" && !id) return interaction.editReply("EA Club ID must be numeric.");
