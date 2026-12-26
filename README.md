@@ -33,7 +33,7 @@ Create or connect the Railway service from this folder/repository. Add `TOKEN` a
 
 ## EA Pro Clubs API
 
-EA does not publish a supported API contract. The routes and parameters in `src/Services/eaApi.js` follow the linked community endpoint reference. EA can alter the endpoints or block requests; the bot reports those failures and the manual numeric Club ID path remains available. Current-gen platform is `common-gen5`; Switch is `nx`. EA returns at most ten match rows per match-type request.
+EA does not publish a supported API contract. The routes and parameters in `src/Services/eaApi.js` follow the [community endpoint reference](https://github.com/alex-jordan547/proclubs-sdk/blob/main/docs/reference/ea-endpoints.mdx). EA can alter the endpoints or block requests; the bot reports those failures and the manual numeric Club ID path remains available. Current-gen platform is `common-gen5`; Switch is `nx`. EA returns at most ten match rows per match-type request.
 
 ## Still to build for league operations
 

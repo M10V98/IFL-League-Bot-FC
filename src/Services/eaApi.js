@@ -1,6 +1,6 @@
 // EA's public Pro Clubs endpoints are undocumented and can change without notice.
 const BASE_URL = "https://proclubs.ea.com/api/fc";
-const PLATFORM = Object.freeze({ CURRENT_GEN: "common-gen5", SWITCH: "nx" });
+const PLATFORM = Object.freeze({ CURRENT_GEN: process.env.EA_PLATFORM === "nx" ? "nx" : "common-gen5", SWITCH: "nx" });
 const MATCH_TYPES = Object.freeze(["leagueMatch", "playoffMatch", "friendlyMatch"]);
 const cache = new Map();
 
