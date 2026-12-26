@@ -20,6 +20,13 @@ function all(sql, params = []) {
     return new Promise((resolve, reject) => db.all(sql, params, (error, rows) => error ? reject(error) : resolve(rows || [])));
 }
 
+async function ensureColumn(table, column, definition) {
+    const columns = await all(`PRAGMA table_info(${table})`);
+    if (!columns.some(row => row.name === column)) {
+        await run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+}
+
 async function init() {
     await run("PRAGMA journal_mode = WAL");
     await run("PRAGMA foreign_keys = ON");
@@ -52,6 +59,7 @@ async function init() {
         scheduled_at INTEGER,
         status TEXT NOT NULL DEFAULT 'scheduled',
         ea_match_id TEXT,
+        ea_match_type TEXT,
         home_score INTEGER,
         away_score INTEGER,
         confirmed_at INTEGER,
@@ -122,12 +130,16 @@ async function init() {
     await run(`CREATE TABLE IF NOT EXISTS league_settings (
         guild_id TEXT PRIMARY KEY,
         table_channel_id TEXT,
+        table_message_id TEXT,
         announcements_channel_id TEXT,
         staff_role_id TEXT,
         updated_at INTEGER NOT NULL
     )`);
     await run("CREATE INDEX IF NOT EXISTS idx_league_fixtures_season_status ON league_fixtures (season_id, status, scheduled_at)");
     await run("CREATE INDEX IF NOT EXISTS idx_league_stats_player ON league_match_stats (team_id, ea_player_id, synced_at)");
+    await run("CREATE UNIQUE INDEX IF NOT EXISTS idx_league_fixtures_ea_match ON league_fixtures (season_id, ea_match_id) WHERE ea_match_id IS NOT NULL");
+    await ensureColumn("league_fixtures", "ea_match_type", "TEXT");
+    await ensureColumn("league_settings", "table_message_id", "TEXT");
 }
 
 module.exports = { db, run, get, all, init };

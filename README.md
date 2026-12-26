@@ -1,40 +1,38 @@
-# IFL League Bot (starter)
+# IFL League Bot
 
-A separate Discord bot for the IFL league. This folder is independent of the FC Valenza bot and has its own SQLite database. The starter includes a shared EA Pro Clubs API layer, club-name search, ID verification, team linking, and read-only commands for club, player, match, playoff, and leaderboard data.
+This is a separate Discord bot and database for running the IFL league. It uses patterns and the EA API layer from the FC Valenza bot, but keeps the league's clubs, fixtures, results, contracts, awards and moderation cases isolated.
 
-## Save this project
+## Commands
 
-The project folder is `C:\Users\User\Desktop\fc27-league-bot`. Keep it separate from the FC Valenza bot folder. The GitHub target is [IFL-League-Bot-FC](https://github.com/M10V98/IFL-League-Bot-FC).
+All command results are private by default. The live table and approved awards are posted publicly to the channels selected by a league manager.
 
-## What is in the starter
+- `/league teams search|link|list|overview|squad|career` — find EA clubs, link participating teams, and inspect club/player data.
+- `/league season create|list` — create and review seasons.
+- `/league fixtures add|list|sync|cancel` — schedule fixtures and reconcile results with both linked clubs' EA match feeds. The bot polls every five minutes.
+- `/league table show|channel|announcements|refresh` — view the table privately, select the public table and awards channels, or manually sync and post the table.
+- `/league awards leaders|suggest|edit|approve|publish` — review PI leaders, create an editable 4-2-3-1 weekly squad, adjust slots, approve it and publish it.
+- `/league transfers sign|move|release|contracts` — keep a contract register and transfer history.
+- `/league mod warn|timeout|kick|ban|purge|cases` — permission-checked moderation with persistent case records.
 
-- `/league` menu with club search and link, linked-team list, club overview, current and career player stats, league/playoff/friendly match history, playoff achievements, and EA current-season/all-time leaderboards.
-- EA requests are isolated in `src/Services/eaApi.js`, with short caching, request timeouts, bounded retries, ID checks, and low request volume.
-- SQLite tables are separate and ready to hold teams, seasons, fixtures, player match stats/PI, editable weekly awards, contracts, transfers, moderation cases, and channel settings.
-- No FC Valenza bot token, database file, Discord server data, or player history is copied into this project.
+Club and fixture team fields autocomplete from the linked-team list. Award slots can be edited using an exact EA gamertag from the eligible weekly candidate list.
 
-## First Discord setup
+## Weekly award rules
 
-The application client ID is already set in `.env.example`. In Discord Developer Portal, open this application and create/reset its **Bot Token**. Keep that token private. Add it to Railway as `TOKEN`; don’t paste it into GitHub or a public chat.
+Weekly candidates need at least five appearances across at least two session dates. Weekly PI uses 80% mean PI and 20% minimum-match PI to reward consistency. Matches shorter than 15 minutes are omitted from player PI. EA-reported DNF 3-0 friendly outcomes are reconstructed from available scorer stats; ordinary 3-0 results are left as reported.
 
-The bot needs to be invited with the `bot` and `applications.commands` OAuth scopes. It only needs to see and send messages in the test server for the current commands. `/league action:Link a league team` is limited to members with **Manage Server** permission.
+## Local setup
 
-## Run locally
-
-1. Copy `.env.example` to `.env` and add the bot token and test server ID.
-2. Install Node.js 20 or newer.
-3. Run `npm install`.
-4. Run `npm run deploy:commands` to register `/league` in the test server.
-5. Run `npm start`.
+1. Copy `.env.example` to `.env` and set the bot token, client ID and test guild ID.
+2. Run `npm install` with Node.js 20 or newer.
+3. Run `npm run deploy:commands` to register the grouped command menu.
+4. Run `npm start`.
 
 ## Railway
 
-Create or connect the Railway service from this folder/repository. Add `TOKEN` and `CLIENT_ID=1586448841857573106` to Railway Variables. Add a persistent volume mounted at `/data` and set `DATABASE_PATH=/data/league.sqlite`. Set `GUILD_ID` to the test server while commands are being checked. Once the bot is stable, leave `GUILD_ID` empty and redeploy commands globally if desired.
+Set `TOKEN` and `CLIENT_ID=1586448841857573106`. Set `GUILD_ID=1507074433922371806` while testing. Mount a persistent volume at `/data`, and set `DATABASE_PATH=/data/league.sqlite`. Deploying the GitHub `main` branch updates the running bot; use `railway run npm run deploy:commands` to refresh Discord's slash-command menu.
 
-## EA Pro Clubs API
+The bot needs View Channels and Send Messages to publish the table/awards. For moderation commands, grant the bot Moderate Members, Manage Messages, Kick Members and Ban Members. Command users also need the corresponding Discord permission; league setup and edits require Manage Server.
 
-EA does not publish a supported API contract. The routes and parameters in `src/Services/eaApi.js` follow the [community endpoint reference](https://github.com/alex-jordan547/proclubs-sdk/blob/main/docs/reference/ea-endpoints.mdx). EA can alter the endpoints or block requests; the bot reports those failures and the manual numeric Club ID path remains available. Current-gen platform is `common-gen5`; Switch is `nx`. EA returns at most ten match rows per match-type request.
+## EA API notes
 
-## Still to build for league operations
-
-The schema is only a foundation. Fixture-to-match reconciliation, table calculation, automatic multi-team polling, the league PI formula, editable TOTW approval, contract/transfer policy, live table rendering, and the league’s detailed moderation actions still need implementation against the league’s agreed rules. None of those rules are guessed in this starter.
+EA Pro Clubs endpoints are community-documented and can change. The route wrappers follow the [community endpoint reference](https://github.com/alex-jordan547/proclubs-sdk/blob/main/docs/reference/ea-endpoints.mdx), with request caching, timeouts and bounded retries. Fixture confirmation only accepts an EA match containing both scheduled clubs near the fixture time; it does not accept unrelated club results.

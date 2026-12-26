@@ -3,6 +3,7 @@ require("dotenv").config();
 const { Client, Collection, GatewayIntentBits, Events } = require("discord.js");
 const db = require("./Utils/db");
 const leagueCommand = require("./Commands/league");
+const leagueService = require("./Services/leagueService");
 
 const token = process.env.TOKEN || process.env.DISCORD_TOKEN;
 if (!token) {
@@ -15,6 +16,14 @@ client.commands = new Collection();
 client.commands.set(leagueCommand.data.name, leagueCommand);
 
 client.on(Events.InteractionCreate, async interaction => {
+    if (interaction.isAutocomplete()) {
+        const command = client.commands.get(interaction.commandName);
+        if (command?.autocomplete) await command.autocomplete(interaction).catch(error => {
+            console.error(`/${interaction.commandName} autocomplete failed:`, error);
+            interaction.respond([]).catch(() => null);
+        });
+        return;
+    }
     if (!interaction.isChatInputCommand()) return;
     const command = client.commands.get(interaction.commandName);
     if (!command) return;
@@ -31,6 +40,21 @@ client.on(Events.InteractionCreate, async interaction => {
 client.once(Events.ClientReady, async ready => {
     await db.init();
     console.log(`League bot ready as ${ready.user.tag}; ${client.commands.size} command loaded.`);
+    const syncAndPublish = async () => {
+        for (const guildId of client.guilds.cache.keys()) {
+            try {
+                const result = await leagueService.syncFixtures(guildId);
+                if (result.updated > 0) {
+                    const published = await leagueService.publishTable(client, guildId);
+                    console.log(`League ${guildId}: confirmed ${result.updated} fixture(s); table posted=${published.posted}.`);
+                }
+            } catch (error) {
+                console.error(`Scheduled league sync failed in ${guildId}:`, error.message);
+            }
+        }
+    };
+    setTimeout(syncAndPublish, 30_000).unref?.();
+    setInterval(syncAndPublish, 5 * 60_000).unref?.();
 });
 
 client.login(token);
