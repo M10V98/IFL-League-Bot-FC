@@ -1,6 +1,5 @@
 const { EmbedBuilder, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } = require("discord.js");
 const ea = require("../Services/eaApi");
-const db = require("../Utils/db");
 
 function firstObject(value) {
     if (Array.isArray(value)) return value[0] || {};
@@ -54,6 +53,7 @@ async function handleSearch(interaction, name, platform) {
 }
 
 async function linkTeam(interaction, name, id, platform) {
+    const db = require("../Utils/db");
     const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) || interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
     if (!canManage) return interaction.editReply("Only league managers with Manage Server permission can link clubs.");
     const normalizedId = ea.normalizeClubId(id);
@@ -184,6 +184,7 @@ module.exports = {
         }
         if (action === "current" || action === "alltime") return handleLeaderboard(interaction, action === "alltime" ? "all-time" : "current", platform);
         if (action === "teams") {
+            const db = require("../Utils/db");
             const rows = await db.all("SELECT team_name, ea_club_id, platform FROM league_teams WHERE guild_id = ? AND active = 1 ORDER BY team_name", [interaction.guildId]);
             return interaction.editReply(rows.length
                 ? { embeds: [embed("Linked league teams", rows.map(row => `• **${row.team_name}** · EA ID \`${row.ea_club_id}\` · ${row.platform}`).join("\n"))] }
