@@ -4,17 +4,16 @@ This is a separate Discord bot and database for running the IFL league. It uses 
 
 ## Commands
 
-All command results are private by default. The live table and approved awards are posted publicly to the channels selected by a league manager.
+Commands are split into purpose-based top-level categories instead of one oversized `/league` menu. Lookups, setup confirmations and moderation replies are private. Confirmed results and transfer notices are posted in the channel where the action was run. The live table and approved awards are posted to their configured public channels.
 
-- `/league teams search|link|list|overview|squad|career` — find EA clubs, link participating teams, and inspect club/player data.
-- `/league season create|list` — create and review seasons.
-- `/league fixtures add|list|sync|cancel` — schedule fixtures and reconcile results with both linked clubs' EA match feeds. The bot polls every five minutes.
-- `/league table show|channel|announcements|refresh` — view the table privately, select the public table and awards channels, or manually sync and post the table.
-- `/league awards leaders|suggest|edit|approve|publish` — review PI leaders, create an editable 4-2-3-1 weekly squad, adjust slots, approve it and publish it.
-- `/league transfers sign|move|release|contracts` — keep a contract register and transfer history.
-- `/league mod warn|timeout|kick|ban|purge|cases` — permission-checked moderation with persistent case records.
+- `/clubs search|link|list|overview|squad|career` — find EA clubs, link participating teams, and inspect club/player data.
+- `/setup season create|list` and `/setup channels table|awards` — manage seasons and select public league channels.
+- `/league table show|refresh` and `/league awards leaders|suggest|edit|approve|publish` — view standings and manage the editable weekly 4-2-3-1 awards.
+- `/matchday fixtures add|list|sync|cancel` — schedule fixtures and reconcile results with both linked clubs' EA match feeds. The bot polls every five minutes.
+- `/transfers sign|move|release|contracts` — maintain contracts and transfer history, with public transaction notices.
+- `/moderation warn|timeout|kick|ban|purge|cases` — permission-checked moderation with private replies and persistent case records.
 
-Club and fixture team fields autocomplete from the linked-team list. Award slots can be edited using an exact EA gamertag from the eligible weekly candidate list.
+Club and fixture team fields autocomplete from the linked-team list. Award player fields autocomplete from the eligible weekly candidate list.
 
 ## Weekly award rules
 

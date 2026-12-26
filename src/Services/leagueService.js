@@ -189,7 +189,7 @@ async function savePlayerStats(fixture, match, home, away) {
 
 async function syncFixtures(guildId) {
     const scheduled = await fixtures(guildId, "scheduled");
-    if (!scheduled.length) return { updated: 0, playerRows: 0, errors: 0 };
+    if (!scheduled.length) return { updated: 0, playerRows: 0, errors: 0, results: [] };
     const relevantIds = new Set(scheduled.flatMap(row => [row.home_team_id, row.away_team_id]));
     const allTeams = await linkedTeams(guildId);
     const teams = allTeams.filter(team => relevantIds.has(team.id));
@@ -201,9 +201,11 @@ async function syncFixtures(guildId) {
     }));
     let updated = 0;
     let playerRows = 0;
+    const confirmed = [];
+    const alreadyUsed = new Set((await db.all("SELECT ea_match_id FROM league_fixtures WHERE season_id = (SELECT id FROM league_seasons WHERE guild_id = ? AND status='active' ORDER BY id DESC LIMIT 1) AND ea_match_id IS NOT NULL", [guildId])).map(row => String(row.ea_match_id)));
     for (const fixture of scheduled) {
         const candidates = [...(matchesByTeam.get(fixture.home_team_id) || []), ...(matchesByTeam.get(fixture.away_team_id) || [])]
-            .filter(match => (match.matchId || match.match_id) && matchPairMatches(match, fixture.home_ea_id, fixture.away_ea_id) && Math.abs(timestampMs(match.timestamp) - finite(fixture.scheduled_at)) <= SYNC_WINDOW_MS)
+            .filter(match => (match.matchId || match.match_id) && !alreadyUsed.has(String(match.matchId || match.match_id)) && matchPairMatches(match, fixture.home_ea_id, fixture.away_ea_id) && Math.abs(timestampMs(match.timestamp) - finite(fixture.scheduled_at)) <= SYNC_WINDOW_MS)
             .sort((a, b) => Math.abs(timestampMs(a.timestamp) - fixture.scheduled_at) - Math.abs(timestampMs(b.timestamp) - fixture.scheduled_at));
         const raw = candidates[0];
         if (!raw) continue;
@@ -220,9 +222,12 @@ async function syncFixtures(guildId) {
         );
         if (!result.changes) continue;
         updated += 1;
+        const confirmedMatchId = String(raw.matchId || raw.match_id);
+        alreadyUsed.add(confirmedMatchId);
+        confirmed.push({ fixtureId: fixture.id, home: fixture.home_name, away: fixture.away_name, homeScore, awayScore, matchId: confirmedMatchId, matchType: raw.matchType, timestamp: timestampMs(raw.timestamp) });
         playerRows += await savePlayerStats(fixture, match, teams.find(team => team.id === fixture.home_team_id), teams.find(team => team.id === fixture.away_team_id));
     }
-    return { updated, playerRows, errors };
+    return { updated, playerRows, errors, results: confirmed };
 }
 
 async function standings(guildId) {
